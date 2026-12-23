@@ -1,24 +1,41 @@
 import type { IOBuffer } from 'iobuffer';
 
-import type { Header } from './header.ts';
-import { num2bytes, readType, str2num } from './types.ts';
-// const STREAMING = 4294967295;
+import type { Header, Variable } from './header.ts';
+import { readType, str2num } from './types.ts';
+
+// The header's vsize includes padding. Count only the elements in one record
+// or the entire variable if it has no record dimension.
+function elementCount(variable: Variable, dimensions: Header['dimensions']) {
+  const ids = variable.record
+    ? variable.dimensions.slice(1)
+    : variable.dimensions;
+  let count = 1;
+  for (const id of ids) {
+    const dimension = dimensions[id];
+    if (!dimension) {
+      throw new TypeError(
+        `Not a valid NetCDF v3.x file: unknown dimension ${id}`,
+      );
+    }
+    count *= dimension.size;
+  }
+  return count;
+}
 
 /**
  * Read data for the given non-record variable
  * @param buffer - Buffer for the file data
  * @param variable - Variable metadata
+ * @param header - File header
  * @returns - Data of the element
  */
 export function nonRecord(
   buffer: IOBuffer,
-  variable: Header['variables'][number],
+  variable: Variable,
+  header: Header,
 ): Array<ReturnType<typeof readType>> {
-  // variable type
   const type = str2num(variable.type);
-
-  // size of the data
-  const size = variable.size / num2bytes(type);
+  const size = elementCount(variable, header.dimensions);
 
   // iterates over the data
   const data = new Array(size);
@@ -33,17 +50,17 @@ export function nonRecord(
  * Read data for the given record variable
  * @param buffer - Buffer for the file data
  * @param variable - Variable metadata
- * @param recordDimension - Record dimension metadata
+ * @param header - File header
  * @returns - Data of the element
  */
 export function record(
   buffer: IOBuffer,
-  variable: Header['variables'][number],
-  recordDimension: Header['recordDimension'],
+  variable: Variable,
+  header: Header,
 ): Array<ReturnType<typeof readType>> {
-  // variable type
   const type = str2num(variable.type);
-  const width = variable.size > 0 ? variable.size / num2bytes(type) : 1;
+  const width = elementCount(variable, header.dimensions);
+  const { recordDimension } = header;
 
   // size of the data
   // TODO streaming data

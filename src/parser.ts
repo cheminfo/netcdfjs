@@ -138,10 +138,10 @@ export class NetCDFReader {
 
     if (variable.record) {
       // record variable case
-      return record(this.buffer, variable, this.header.recordDimension);
+      return record(this.buffer, variable, this.header);
     } else {
       // non-record variable case
-      return nonRecord(this.buffer, variable);
+      return nonRecord(this.buffer, variable, this.header);
     }
   }
 

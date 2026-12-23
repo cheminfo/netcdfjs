@@ -101,7 +101,41 @@ test('read non-record variable', () => {
     readFileSync(join(pathFiles, 'madis-sao.nc')),
   );
 
-  expect(reader.getDataVariable('nStaticIds')[0]).toBe(145);
+  expect(reader.getDataVariable('nStaticIds')).toStrictEqual([145]);
+});
+
+test('read padded shorts and signed bytes without alignment padding (#39)', () => {
+  const file = Buffer.from(
+    'Q0RGAQAAAAAAAAAKAAAAAQAAAAF4AAAAAAAAAwAAAAAAAAAAAAAACwAAAAIAAAAFbGV2ZWwAAAAAAAABAAAAAAAAAAAAAAAAAAAAAwAAAAgAAAB4AAAABGZsYWcAAAABAAAAAAAAAAAAAAAAAAAAAQAAAAQAAACAAAoAFAAegAH/AAGB',
+    'base64',
+  );
+  const reader = new NetCDFReader(file);
+
+  expect.soft(reader.getDataVariable('level')).toStrictEqual([10, 20, 30]);
+  expect.soft(reader.getDataVariable('flag')).toStrictEqual([-1, 0, 1]);
+});
+
+test('skip padding between interleaved record variables (#39)', () => {
+  // scipy.io.netcdf_file, two records of level(3), flag, code(2) and mask(3).
+  const file = Buffer.from(
+    'Q0RGAQAAAAIAAAAKAAAAAwAAAAR0aW1lAAAAAAAAAAF4AAAAAAAAAwAAAAF5AAAAAAAAAgAAAAwAAAACAAAAA21pbgAAAAABAAAAAf8AAAAAAAAFcmFuZ2UAAAAAAAABAAAAAoB/AAAAAAALAAAABAAAAAVsZXZlbAAAAAAAAAIAAAAAAAAAAQAAAAAAAAAAAAAAAwAAAAgAAAEQAAAABGZsYWcAAAABAAAAAAAAAAAAAAAAAAAAAQAAAAQAAAEYAAAABGNvZGUAAAACAAAAAAAAAAIAAAAAAAAAAAAAAAIAAAAEAAABHAAAAARtYXNrAAAAAgAAAAAAAAABAAAAAAAAAAAAAAABAAAABAAAASAACgAUAB6AAf+BgYFhYgAAgAB/gQAoADIAPIABAYGBgWNkAAAB/wKB',
+    'base64',
+  );
+  const reader = new NetCDFReader(file);
+
+  expect(reader.recordDimension.recordStep).toBe(20);
+  expect.soft(reader.getDataVariable('level')).toStrictEqual([
+    [10, 20, 30],
+    [40, 50, 60],
+  ]);
+  expect.soft(reader.getDataVariable('flag')).toStrictEqual([-1, 1]);
+  expect.soft(reader.getDataVariable('code')).toStrictEqual(['ab', 'cd']);
+  expect.soft(reader.getDataVariable('mask')).toStrictEqual([
+    [-128, 0, 127],
+    [1, -1, 2],
+  ]);
+  expect.soft(reader.getAttribute('min')).toBe(-1);
+  expect.soft(reader.getAttribute('range')).toStrictEqual([-128, 127]);
 });
 
 test('read 2 dimensional variable', () => {
@@ -163,8 +197,13 @@ test('read 64 bit offset file', () => {
   );
 
   expect(reader.version).toBe('64-bit offset format');
-  expect(reader.getDataVariable('cell_angular')[0]).toBe('a');
-  expect(reader.getDataVariable('cell_spatial')[0]).toBe('a');
+  expect(reader.getDataVariable('cell_spatial')).toStrictEqual(['a', 'b', 'c']);
+  expect(reader.getDataVariable('cell_angular')).toStrictEqual(
+    Array.from('alphabeta gamma'),
+  );
+  expect(reader.getDataVariableAsString('cell_angular')).toBe(
+    'alphabeta gamma',
+  );
 });
 
 test('read agilent hplc file file', () => {

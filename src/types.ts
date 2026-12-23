@@ -117,7 +117,7 @@ export function readType(
 ): string | number | number[] {
   switch (type) {
     case types.BYTE:
-      return Array.from(buffer.readBytes(size));
+      return readNumber(size, buffer.readInt8.bind(buffer));
     case types.CHAR:
       return trimNull(buffer.readChars(size));
     case types.SHORT:

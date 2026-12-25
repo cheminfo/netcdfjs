@@ -29,7 +29,7 @@ export function padding(buffer: IOBuffer) {
 export function readName(buffer: IOBuffer) {
   // Read name
   const nameLength = buffer.readUint32();
-  const name = buffer.readChars(nameLength);
+  const name = buffer.readUtf8(nameLength);
 
   // validate name
   // TODO

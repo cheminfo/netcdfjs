@@ -186,3 +186,11 @@ test('read agilent hplc file file', () => {
   expect(variables).toHaveLength(24);
   expect(reader.getDataVariable('ordinate_values')).toHaveLength(4651);
 });
+
+test('read UTF-8 names in a classic file', () => {
+  const reader = new NetCDFReader(readFileSync(join(pathFiles, 'utf8.nc')));
+
+  expect(reader.dimensions).toStrictEqual([{ name: 'durée', size: 2 }]);
+  expect(reader.getAttribute('année')).toBe(2026);
+  expect(reader.getDataVariable('température')).toStrictEqual([18, 25]);
+});

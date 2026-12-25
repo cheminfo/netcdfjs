@@ -15,6 +15,22 @@ test('Throws on non NetCDF file', () => {
   );
 });
 
+test('a scalar variable needs no dimensions', () => {
+  const reader = new NetCDFReader(readFileSync(join(pathFiles, 'scalar.nc')));
+
+  expect(reader.dimensions).toStrictEqual([]);
+  expect(reader.getDataVariable('pressure')).toStrictEqual([1013.25]);
+  expect(reader.toString()).toContain('pressure');
+});
+
+test('a file with only global attributes has no variables', () => {
+  const reader = new NetCDFReader(readFileSync(join(pathFiles, 'metadata.nc')));
+
+  expect(reader.variables).toStrictEqual([]);
+  expect(reader.dataVariableExists('pressure')).toBe(false);
+  expect(reader.toString()).toContain('Calibration');
+});
+
 test('read header information', () => {
   // https://www.unidata.ucar.edu/software/netcdf/examples/files.html
   // https://www.unidata.ucar.edu/software/netcdf/examples/madis-sao.cdl

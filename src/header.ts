@@ -37,7 +37,7 @@ export interface Header {
  * @returns
  */
 export function header(buffer: IOBuffer, version: number): Header {
-  const header: Partial<Header> = { version };
+  const header: Partial<Header> = { version, dimensions: [], variables: [] };
 
   const recordDimension: Header['recordDimension'] = {
     length: buffer.readUint32(),

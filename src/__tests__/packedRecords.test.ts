@@ -21,6 +21,19 @@ test('reads consecutive short triplets alongside a fixed variable', () => {
   expect(reader.getDataVariable('scale')).toStrictEqual([0.25]);
 });
 
+test('rejects an unknown dimension when computing the packed size', () => {
+  const file = readFileSync(join(pathFiles, 'packed.nc'));
+  // The second dimension ID of acceleration(time, xyz) follows the
+  // 12-byte name, dimension count, and time dimension ID.
+  const xyzOffset = file.indexOf('acceleration') + 12 + 4 + 4;
+
+  expect(file.readUInt32BE(xyzOffset)).toBe(1);
+
+  file.writeUInt32BE(2, xyzOffset);
+
+  expect(() => new NetCDFReader(file)).toThrow('unknown dimension 2');
+});
+
 test('reads one character per record in a 64-bit offset file', () => {
   const reader = new NetCDFReader(readFileSync(join(pathFiles, 'status.nc')));
 

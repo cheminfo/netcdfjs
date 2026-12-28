@@ -1,6 +1,6 @@
 import type { IOBuffer } from 'iobuffer';
 
-import { num2str, readType } from './types.ts';
+import { num2bytes, num2str, readType, str2num } from './types.ts';
 import { notNetcdf, padding, readName } from './utils.ts';
 
 // Grammar constants
@@ -12,13 +12,11 @@ const NC_UNLIMITED = 0;
 
 export interface Header {
   recordDimension: {
-    /**
-     * Length of the record dimension
-     * sum of the varSize's of all the record variables.
-     */
+    /** Number of records. */
     length: number;
     id?: number;
     name?: string;
+    /** Distance in bytes between consecutive records. */
     recordStep?: number;
   };
   // Version
@@ -57,6 +55,24 @@ export function header(buffer: IOBuffer, version: number): Header {
   if (!Array.isArray(variables)) {
     header.variables = variables.variables;
     recordDimension.recordStep = variables.recordStep;
+
+    // A lone record variable is packed even when its header vsize is
+    // rounded up to four bytes. Fixed-size variables don't affect this.
+    const [first, second] = header.variables.filter((v) => v.record);
+    if (first && !second && header.dimensions) {
+      let size = num2bytes(str2num(first.type));
+      for (const id of first.dimensions.slice(1)) {
+        const dimension = header.dimensions[id];
+        if (!dimension) {
+          throw new TypeError(
+            `Not a valid NetCDF v3.x file: unknown dimension ${id}`,
+          );
+        }
+        size *= dimension.size;
+      }
+      first.size = size;
+      recordDimension.recordStep = size;
+    }
   }
 
   header.recordDimension = recordDimension;

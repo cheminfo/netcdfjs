@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { expect, test } from 'vitest';
+import { expect, expectTypeOf, test } from 'vitest';
 
+import type { Attribute } from '../index.ts';
 import { NetCDFReader } from '../parser.ts';
 
 const pathFiles = join(import.meta.dirname, 'data');
@@ -94,6 +95,13 @@ test('read header information', () => {
     offset: 48884,
     record: true,
   });
+
+  expectTypeOf(reader.variables[11]?.attributes).toEqualTypeOf<
+    Attribute[] | undefined
+  >();
+  expectTypeOf(reader.getAttribute('filePeriod')).toEqualTypeOf<
+    string | number | number[] | null
+  >();
 });
 
 test('read non-record variable', () => {

@@ -13,7 +13,7 @@ export function netcdfToString(reader: NetCDFReader) {
 
   result.push('', 'GLOBAL ATTRIBUTES');
   for (const attribute of reader.globalAttributes) {
-    result.push(`  ${attribute.name.padEnd(30)} = ${attribute.value}`);
+    result.push(`  ${attribute.name.padEnd(30)} = ${String(attribute.value)}`);
   }
 
   result.push('', 'VARIABLES:');

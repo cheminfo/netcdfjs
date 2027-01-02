@@ -68,7 +68,7 @@ export class NetCDFReader {
    * @returns - Array - List of global attributes with:
    *  `name`: String with the name of the attribute
    *  `type`: String with the type of the attribute
-   *  `value`: A number or string with the value of the attribute
+   *  `value`: A number, a string, or an array of numbers
    */
   get globalAttributes(): Header['globalAttributes'] {
     return this.header.globalAttributes;

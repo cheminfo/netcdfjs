@@ -139,7 +139,7 @@ export interface Attribute {
   /* type of the attribute */
   type: string;
   /* value of the attribute */
-  value: number | string;
+  value: number | string | number[];
 }
 /**
  * List of attributes
@@ -160,7 +160,7 @@ function attributesList(buffer: IOBuffer): Attribute[] {
 
     // Length of attributes
     const attributeSize = buffer.readUint32();
-    attributes = new Array(attributeSize);
+    attributes = new Array<Attribute>(attributeSize);
     // Populate `name`, `type` and `value` for each attribute
     for (let gAtt = 0; gAtt < attributeSize; gAtt++) {
       // Read name
@@ -193,7 +193,7 @@ export interface Variable {
   /* Array with the dimension IDs of the variable*/
   dimensions: number[];
   /* Array with the attributes of the variable*/
-  attributes: [];
+  attributes: Attribute[];
   /* type of the variable*/
   type: string;
   /* size of the variable */
@@ -233,7 +233,7 @@ function variablesList(
 
     // Length of variables
     const variableSize = buffer.readUint32();
-    variables = new Array(variableSize);
+    variables = new Array<Variable>(variableSize);
     for (let v = 0; v < variableSize; v++) {
       // Read name
       const name = readName(buffer);
